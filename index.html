@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bygg setninger! – Norsk A1</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --subjekt: #FFD54F;
+  --subjekt-light: #FFF8E1;
+  --subjekt-border: #F9A825;
+  --verb: #81C784;
+  --verb-light: #E8F5E9;
+  --verb-border: #388E3C;
+  --setnadv: #FFB74D;
+  --setnadv-light: #FFF3E0;
+  --setnadv-border: #E65100;
+  --indobj: #64B5F6;
+  --indobj-light: #E3F2FD;
+  --indobj-border: #1565C0;
+  --dirobj: #BA68C8;
+  --dirobj-light: #F3E5F5;
+  --dirobj-border: #7B1FA2;
+  --infinitiv: #E57373;
+  --infinitiv-light: #FFEBEE;
+  --infinitiv-border: #C62828;
+  --sted: #4DB6AC;
+  --sted-light: #E0F2F1;
+  --sted-border: #00695C;
+  --tid: #4DD0E1;
+  --tid-light: #E0F7FA;
+  --tid-border: #00838F;
+  --tegn: #555;
+  --tegn-border: #333;
+  --success: #43A047;
+  --error: #E53935;
+  --bg: #FAFAF5;
+  --dropzone-bg: #F5F0E8;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  padding: 20px;
+  background-image: 
+    radial-gradient(circle at 20% 50%, rgba(255, 213, 79, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(100, 181, 246, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 60% 80%, rgba(129, 199, 132, 0.08) 0%, transparent 50%);
+}
+
+h1 {
+  font-family: 'Fredoka One', cursive;
+  text-align: center;
+  font-size: 2.4rem;
+  color: #333;
+  margin-bottom: 4px;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #777;
+  font-size: 1rem;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+
+/* Drop zone */
+.dropzone-container {
+  background: var(--dropzone-bg);
+  border: 3px dashed #CCC;
+  border-radius: 16px;
+  min-height: 80px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  transition: border-color 0.3s, background 0.3s;
+}
+
+.dropzone-container.drag-over {
+  border-color: #999;
+  background: #EDE7D9;
+}
+
+.dropzone-container.empty::after {
+  content: "Dra ord hit for å bygge en setning ↓";
+  color: #AAA;
+  font-size: 1.1rem;
+  font-weight: 600;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.dropzone-label {
+  position: absolute;
+  top: -12px;
+  left: 20px;
+  background: #555;
+  color: white;
+  padding: 2px 14px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Sentence slot numbers */
+.slot-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #DDD;
+  color: #888;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Word chips */
+.word-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: 12px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+  position: relative;
+  white-space: nowrap;
+}
+
+.word-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.word-chip:active, .word-chip.dragging {
+  cursor: grabbing;
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  z-index: 1000;
+  opacity: 0.9;
+}
+
+.word-chip.in-dropzone {
+  cursor: grab;
+}
+
+.word-chip.correct {
+  animation: correctPulse 0.5s ease;
+  box-shadow: 0 0 0 3px var(--success), 0 4px 12px rgba(67, 160, 71, 0.3);
+}
+
+.word-chip.wrong {
+  animation: wrongShake 0.5s ease;
+}
+
+@keyframes correctPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+  75% { transform: translateX(-3px); }
+}
+
+@keyframes fallDown {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(60px); opacity: 0; }
+}
+
+.word-chip.falling {
+  animation: fallDown 0.4s ease-in forwards;
+}
+
+/* Category colors */
+.chip-subjekt { background: var(--subjekt); border: 2px solid var(--subjekt-border); color: #333; }
+.chip-verb { background: var(--verb); border: 2px solid var(--verb-border); color: #1B5E20; }
+.chip-setnadv { background: var(--setnadv); border: 2px solid var(--setnadv-border); color: #4E2700; }
+.chip-indobj { background: var(--indobj); border: 2px solid var(--indobj-border); color: #0D47A1; }
+.chip-dirobj { background: var(--dirobj); border: 2px solid var(--dirobj-border); color: #4A148C; }
+.chip-infinitiv { background: var(--infinitiv); border: 2px solid var(--infinitiv-border); color: #7F0000; }
+.chip-sted { background: var(--sted); border: 2px solid var(--sted-border); color: #004D40; }
+.chip-tid { background: var(--tid); border: 2px solid var(--tid-border); color: #006064; }
+.chip-tegn { background: #555; border: 2px solid #333; color: white; font-size: 1.4rem !important; min-width: 40px; justify-content: center; }
+
+/* First chip in dropzone gets capital letter */
+.word-chip.in-dropzone.first-word {
+  text-transform: capitalize;
+}
+
+/* Category sections */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.category {
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.category-header {
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: white;
+}
+
+.cat-subjekt .category-header { background: var(--subjekt-border); }
+.cat-verb .category-header { background: var(--verb-border); }
+.cat-setnadv .category-header { background: var(--setnadv-border); }
+.cat-indobj .category-header { background: var(--indobj-border); }
+.cat-dirobj .category-header { background: var(--dirobj-border); }
+.cat-infinitiv .category-header { background: var(--infinitiv-border); }
+.cat-sted .category-header { background: var(--sted-border); }
+.cat-tid .category-header { background: var(--tid-border); }
+.cat-tegn .category-header { background: var(--tegn); }
+
+.category-words {
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 10px 28px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.btn-check {
+  background: var(--success);
+  color: white;
+}
+
+.btn-clear {
+  background: #EEE;
+  color: #555;
+}
+
+.btn-clear:hover {
+  background: #DDD;
+}
+
+/* Feedback */
+.feedback {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  transition: all 0.3s;
+}
+
+.feedback.success {
+  background: #E8F5E9;
+  color: var(--success);
+}
+
+.feedback.error {
+  background: #FFEBEE;
+  color: var(--error);
+}
+
+.feedback.info {
+  background: #E3F2FD;
+  color: #1565C0;
+}
+
+/* Built sentences log */
+.sentence-log {
+  margin-top: 16px;
+  padding: 14px 20px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  display: none;
+}
+
+.sentence-log h3 {
+  font-size: 0.9rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.sentence-log .logged-sentence {
+  padding: 6px 0;
+  border-bottom: 1px solid #F0F0F0;
+  font-size: 1rem;
+  color: #333;
+}
+
+.sentence-log .logged-sentence:last-child {
+  border-bottom: none;
+}
+
+.sentence-log .log-icon {
+  color: var(--success);
+  margin-right: 6px;
+}
+
+/* Rules panel */
+.rules-panel {
+  background: white;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.rules-panel summary {
+  font-weight: 800;
+  cursor: pointer;
+  color: #555;
+  font-size: 0.95rem;
+}
+
+.rules-panel .rule-content {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px;
+}
+
+.rule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.rule-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* Touch support */
+@media (max-width: 600px) {
+  h1 { font-size: 1.8rem; }
+  .categories { grid-template-columns: 1fr; }
+  .word-chip { padding: 6px 12px; font-size: 0.9rem; }
+}
+</style>
+</head>
+<body>
+
+<h1>🇳🇴 Bygg setninger!</h1>
+<p class="subtitle">Dra ord fra boksene og slipp dem i setningsfeltet. Husk punktum til slutt! Trykk «Sjekk» for å se om rekkefølgen er riktig.</p>
+
+<details class="rules-panel">
+  <summary>📖 Regler for norsk setningsrekkefølge</summary>
+  <div class="rule-content">
+    <div class="rule-item"><div class="rule-dot" style="background:var(--subjekt)"></div> 1. Subjekt</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--verb)"></div> 2. Finitt verb (alltid plass 2!)</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--setnadv)"></div> 3. Setningsadverb</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--indobj)"></div> 4. Indirekte objekt</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--dirobj)"></div> 5. Direkte objekt</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--infinitiv)"></div> 5. Direkte objekt (infinitiv)</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--sted)"></div> 6. Adverbial (sted)</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--tid)"></div> 7. Adverbial (tid)</div>
+    <div class="rule-item"><div class="rule-dot" style="background:var(--tegn)"></div> 8. Punktum til slutt!</div>
+  </div>
+</details>
+
+<div class="dropzone-container empty" id="dropzone">
+  <span class="dropzone-label">Din setning</span>
+</div>
+
+<div class="feedback" id="feedback"></div>
+
+<div class="controls">
+  <button class="btn btn-check" onclick="checkSentence()">✓ Sjekk setningen</button>
+  <button class="btn btn-clear" onclick="clearDropzone()">✕ Tøm</button>
+</div>
+
+<div class="categories" id="categories"></div>
+
+<div class="sentence-log" id="sentenceLog">
+  <h3>✅ Riktige setninger du har bygd</h3>
+  <div id="logEntries"></div>
+</div>
+
+<script>
+// ===== DATA =====
+const categories = [
+  {
+    id: "subjekt",
+    label: "Subjekt",
+    chipClass: "chip-subjekt",
+    order: 1,
+    words: ["jeg", "du", "han", "hun", "vi", "de", "mannen", "kvinnen", "barnet", "læreren", "vennen min", "mora mi", "faren min"]
+  },
+  {
+    id: "verb",
+    label: "Finitt verb",
+    chipClass: "chip-verb",
+    order: 2,
+    words: ["er", "har", "bor", "jobber", "spiser", "drikker", "liker", "snakker", "kjøper", "lager", "leser", "ser", "gir", "tar", "går", "kommer", "sover"]
+  },
+  {
+    id: "setnadv",
+    label: "Setningsadverb",
+    chipClass: "chip-setnadv",
+    order: 3,
+    words: ["ikke", "ofte", "aldri", "alltid", "også", "gjerne", "kanskje"]
+  },
+  {
+    id: "indobj",
+    label: "Indirekte objekt",
+    chipClass: "chip-indobj",
+    order: 4,
+    words: ["meg", "deg", "ham", "henne", "oss", "dem", "barna", "vennen min", "læreren"]
+  },
+  {
+    id: "dirobj",
+    label: "Direkte objekt (ting)",
+    chipClass: "chip-dirobj",
+    order: 5,
+    words: ["mat", "kaffe", "brød", "melk", "vann", "en bok", "avisen", "middag", "frokost", "en gave", "norsk", "en film", "musikk", "klær", "et brev"]
+  },
+  {
+    id: "infinitiv",
+    label: "Direkte objekt (infinitiv)",
+    chipClass: "chip-infinitiv",
+    order: 5.5,
+    words: ["å lese", "å skrive", "å spise", "å drikke", "å sove", "å snakke norsk", "å lære norsk", "å jobbe", "å handle", "å lage mat", "å se en film", "å trene", "å gå på tur"]
+  },
+  {
+    id: "sted",
+    label: "Adverbial (sted)",
+    chipClass: "chip-sted",
+    order: 6,
+    words: ["i Oslo", "i Norge", "på skolen", "på jobb", "på butikken", "hjemme", "ute", "i byen", "i parken", "på kafeen", "i klasserommet", "på sykehuset", "i leiligheten"]
+  },
+  {
+    id: "tid",
+    label: "Adverbial (tid)",
+    chipClass: "chip-tid",
+    order: 7,
+    words: ["i dag", "i morgen", "i går", "nå", "hver dag", "om morgenen", "om kvelden", "på mandag", "i helgen", "klokka tre", "om sommeren", "om vinteren", "snart"]
+  },
+  {
+    id: "tegn",
+    label: "Tegnsetting",
+    chipClass: "chip-tegn",
+    order: 99,
+    words: ["."]
+  }
+];
+
+// ===== BUILD UI =====
+const categoriesEl = document.getElementById("categories");
+const dropzone = document.getElementById("dropzone");
+const feedback = document.getElementById("feedback");
+
+let chipIdCounter = 0;
+
+function buildCategories() {
+  categoriesEl.innerHTML = "";
+  chipIdCounter = 0;
+  
+  categories.forEach(cat => {
+    const catEl = document.createElement("div");
+    catEl.className = `category cat-${cat.id}`;
+    catEl.id = `cat-${cat.id}`;
+    
+    catEl.innerHTML = `<div class="category-header">${cat.label}</div>`;
+    const wordsDiv = document.createElement("div");
+    wordsDiv.className = "category-words";
+    
+    cat.words.forEach(word => {
+      const chip = createChip(word, cat);
+      wordsDiv.appendChild(chip);
+    });
+    
+    catEl.appendChild(wordsDiv);
+    categoriesEl.appendChild(catEl);
+  });
+}
+
+function createChip(word, cat) {
+  const chip = document.createElement("div");
+  chip.className = `word-chip ${cat.chipClass}`;
+  chip.textContent = word;
+  chip.draggable = true;
+  chip.dataset.word = word;
+  chip.dataset.category = cat.id;
+  chip.dataset.order = cat.order;
+  chip.dataset.chipId = chipIdCounter++;
+  
+  // Desktop drag
+  chip.addEventListener("dragstart", handleDragStart);
+  chip.addEventListener("dragend", handleDragEnd);
+  
+  // Touch support
+  chip.addEventListener("touchstart", handleTouchStart, { passive: false });
+  chip.addEventListener("touchmove", handleTouchMove, { passive: false });
+  chip.addEventListener("touchend", handleTouchEnd, { passive: false });
+  
+  // Click to toggle between dropzone and category
+  chip.addEventListener("click", handleChipClick);
+  
+  return chip;
+}
+
+// ===== CLICK TO ADD/REMOVE =====
+function handleChipClick(e) {
+  if (e.target._wasDragged) {
+    e.target._wasDragged = false;
+    return;
+  }
+  
+  const chip = e.target.closest('.word-chip');
+  if (!chip) return;
+  
+  if (chip.parentElement === dropzone || chip.closest('#dropzone')) {
+    returnChipToCategory(chip);
+  } else {
+    moveChipToDropzone(chip);
+  }
+  updateDropzoneEmpty();
+  clearFeedback();
+}
+
+function moveChipToDropzone(chip) {
+  dropzone.appendChild(chip);
+  chip.classList.add("in-dropzone");
+}
+
+function returnChipToCategory(chip) {
+  const catId = chip.dataset.category;
+  const catWordsDiv = document.querySelector(`#cat-${catId} .category-words`);
+  if (catWordsDiv) {
+    chip.classList.remove("in-dropzone", "correct", "wrong");
+    chip.style.boxShadow = "";
+    catWordsDiv.appendChild(chip);
+  }
+}
+
+// ===== DESKTOP DRAG & DROP =====
+let draggedChip = null;
+
+function handleDragStart(e) {
+  draggedChip = e.target;
+  e.target.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+}
+
+function handleDragEnd(e) {
+  e.target.classList.remove("dragging");
+  draggedChip = null;
+}
+
+dropzone.addEventListener("dragover", e => {
+  e.preventDefault();
+  dropzone.classList.add("drag-over");
+});
+
+dropzone.addEventListener("dragleave", () => {
+  dropzone.classList.remove("drag-over");
+});
+
+dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropzone.classList.remove("drag-over");
+  
+  if (draggedChip) {
+    moveChipToDropzone(draggedChip);
+    draggedChip.classList.remove("dragging");
+    draggedChip._wasDragged = true;
+    updateDropzoneEmpty();
+    clearFeedback();
+  }
+});
+
+// Allow dropping back on categories
+document.querySelectorAll('.category-words').forEach(el => {
+  el.addEventListener('dragover', e => e.preventDefault());
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    if (draggedChip) {
+      returnChipToCategory(draggedChip);
+      draggedChip.classList.remove("dragging");
+      draggedChip._wasDragged = true;
+      updateDropzoneEmpty();
+    }
+  });
+});
+
+// ===== TOUCH DRAG & DROP =====
+let touchChip = null;
+let touchClone = null;
+let touchStartX, touchStartY;
+let hasMoved = false;
+
+function handleTouchStart(e) {
+  const chip = e.target.closest('.word-chip');
+  if (!chip) return;
+  
+  touchChip = chip;
+  hasMoved = false;
+  const touch = e.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}
+
+function handleTouchMove(e) {
+  if (!touchChip) return;
+  e.preventDefault();
+  
+  const touch = e.touches[0];
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+  
+  if (!hasMoved && Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+  hasMoved = true;
+  
+  if (!touchClone) {
+    touchClone = touchChip.cloneNode(true);
+    touchClone.style.position = "fixed";
+    touchClone.style.zIndex = "9999";
+    touchClone.style.pointerEvents = "none";
+    touchClone.style.opacity = "0.85";
+    touchClone.style.transform = "scale(1.1)";
+    touchClone.style.boxShadow = "0 8px 24px rgba(0,0,0,0.25)";
+    document.body.appendChild(touchClone);
+    touchChip.style.opacity = "0.3";
+  }
+  
+  touchClone.style.left = (touch.clientX - touchClone.offsetWidth / 2) + "px";
+  touchClone.style.top = (touch.clientY - touchClone.offsetHeight / 2) + "px";
+}
+
+function handleTouchEnd(e) {
+  if (!touchChip) return;
+  
+  if (touchClone) {
+    document.body.removeChild(touchClone);
+    touchClone = null;
+  }
+  
+  touchChip.style.opacity = "";
+  
+  if (!hasMoved) {
+    // Let click handler deal with it
+    touchChip = null;
+    return;
+  }
+  
+  // Check if dropped over dropzone
+  const touch = e.changedTouches[0];
+  const dropRect = dropzone.getBoundingClientRect();
+  
+  if (touch.clientX >= dropRect.left && touch.clientX <= dropRect.right &&
+      touch.clientY >= dropRect.top && touch.clientY <= dropRect.bottom) {
+    moveChipToDropzone(touchChip);
+    touchChip._wasDragged = true;
+  } else {
+    // Check if dropped over any category
+    const catElements = document.querySelectorAll('.category');
+    let droppedOnCat = false;
+    catElements.forEach(catEl => {
+      const rect = catEl.getBoundingClientRect();
+      if (touch.clientX >= rect.left && touch.clientX <= rect.right &&
+          touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+        returnChipToCategory(touchChip);
+        touchChip._wasDragged = true;
+        droppedOnCat = true;
+      }
+    });
+    
+    if (!droppedOnCat && touchChip.closest('#dropzone')) {
+      // If started in dropzone but dropped outside, return it
+      returnChipToCategory(touchChip);
+      touchChip._wasDragged = true;
+    }
+  }
+  
+  updateDropzoneEmpty();
+  clearFeedback();
+  touchChip = null;
+}
+
+// ===== REORDER within dropzone =====
+dropzone.addEventListener("dragover", e => {
+  e.preventDefault();
+  if (!draggedChip || !draggedChip.classList.contains("in-dropzone")) return;
+  
+  const chips = [...dropzone.querySelectorAll(".word-chip:not(.dragging)")];
+  const afterElement = getDragAfterElement(chips, e.clientX);
+  
+  if (afterElement) {
+    dropzone.insertBefore(draggedChip, afterElement);
+  } else {
+    dropzone.appendChild(draggedChip);
+  }
+});
+
+function getDragAfterElement(chips, x) {
+  let closest = null;
+  let closestOffset = Number.POSITIVE_INFINITY;
+  
+  chips.forEach(chip => {
+    const box = chip.getBoundingClientRect();
+    const offset = x - box.left - box.width / 2;
+    if (offset < 0 && offset > -closestOffset) {
+      closestOffset = -offset;
+      closest = chip;
+    }
+  });
+  
+  return closest;
+}
+
+// ===== VALIDATION =====
+/*
+  Valid order rules (simplified for A1):
+  1. Subjekt (order 1) must come before verb
+  2. Verb (order 2) must be in position 2 (V2 rule)
+  3. Setningsadverb (order 3) comes after verb
+  4. Indirekte objekt (order 4) comes after verb/setnadv
+  5. Direkte objekt (order 5) comes after indirekte objekt (if present)
+  6. Infinitiv (order 5.5) comes after direkte objekt or verb
+  7. Sted (order 6) comes after objects
+  8. Tid (order 7) comes last (or can also be first for fronting)
+  
+  We validate that the ORDER of categories is non-decreasing,
+  with the exception that tid can be at position 0 (fronting).
+*/
+
+function checkSentence() {
+  const chips = [...dropzone.querySelectorAll(".word-chip")];
+  
+  if (chips.length < 2) {
+    showFeedback("Legg til minst to ord (subjekt + verb) for å lage en setning.", "info");
+    return;
+  }
+  
+  const orders = chips.map(c => parseFloat(c.dataset.order));
+  const cats = chips.map(c => c.dataset.category);
+  
+  // Must have at least a verb
+  if (!cats.includes("verb")) {
+    showFeedback("❌ Setningen trenger et verb!", "error");
+    markAllWrong(chips);
+    return;
+  }
+  
+  // Must have a subjekt
+  if (!cats.includes("subjekt")) {
+    showFeedback("❌ Setningen trenger et subjekt!", "error");
+    markAllWrong(chips);
+    return;
+  }
+  
+  // Must end with punctuation
+  if (cats[cats.length - 1] !== "tegn") {
+    showFeedback("❌ Setningen må slutte med punktum!", "error");
+    markAllWrong(chips);
+    return;
+  }
+  
+  // Remove punctuation from further checks
+  const contentChips = chips.slice(0, -1);
+  const contentCats = cats.slice(0, -1);
+  const contentOrders = orders.slice(0, -1);
+  
+  // V2 rule: verb must be in position 2 (index 1)
+  const verbIndex = contentCats.indexOf("verb");
+  if (verbIndex !== 1) {
+    showFeedback("❌ Verbet må stå på plass 2! (V2-regelen)", "error");
+    markWrongAndFall(chips, contentChips[verbIndex >= 0 ? verbIndex : 0]);
+    return;
+  }
+  
+  // Check that the first element can be in first position
+  const firstCat = contentCats[0];
+  if (!["subjekt", "tid", "sted"].includes(firstCat)) {
+    showFeedback(`❌ «${contentChips[0].dataset.word}» kan ikke stå først i setningen.`, "error");
+    markWrongAndFall(chips, contentChips[0]);
+    return;
+  }
+  
+  // If fronting (tid/sted first), subjekt must come right after verb
+  if (firstCat === "tid" || firstCat === "sted") {
+    if (contentCats.length > 2 && contentCats[2] !== "subjekt") {
+      showFeedback("❌ Når tid/sted står først, må subjektet komme rett etter verbet!", "error");
+      return;
+    }
+  }
+  
+  // Check remaining order (after verb)
+  const afterVerb = contentChips.slice(verbIndex + 1);
+  const afterVerbOrders = afterVerb.map(c => {
+    let o = parseFloat(c.dataset.order);
+    if (c.dataset.category === "subjekt") o = 1.5;
+    return o;
+  });
+  
+  let valid = true;
+  let problemChip = null;
+  
+  for (let i = 1; i < afterVerbOrders.length; i++) {
+    if (afterVerbOrders[i] < afterVerbOrders[i - 1]) {
+      valid = false;
+      problemChip = afterVerb[i];
+      break;
+    }
+  }
+  
+  // Check no duplicate categories
+  const catCounts = {};
+  contentCats.forEach(c => { catCounts[c] = (catCounts[c] || 0) + 1; });
+  for (const [cat, count] of Object.entries(catCounts)) {
+    if (count > 1) {
+      showFeedback(`❌ Du kan bare ha ett ${getCategoryLabel(cat)} i setningen.`, "error");
+      return;
+    }
+  }
+  
+  if (!valid && problemChip) {
+    const label = getCategoryLabel(problemChip.dataset.category);
+    showFeedback(`❌ «${problemChip.dataset.word}» (${label}) står på feil plass!`, "error");
+    markWrongAndFall(chips, problemChip);
+    return;
+  }
+  
+  // Success!
+  showFeedback("✅ Riktig setningsrekkefølge! Bra jobba! 🎉", "success");
+  chips.forEach(c => c.classList.add("correct"));
+  
+  // Log the sentence (capitalize first word)
+  const words = contentChips.map(c => c.dataset.word);
+  words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
+  logSentence(words.join(" ") + ".");
+}
+
+function getCategoryLabel(catId) {
+  const cat = categories.find(c => c.id === catId);
+  return cat ? cat.label.toLowerCase() : catId;
+}
+
+function markAllWrong(chips) {
+  chips.forEach(c => c.classList.add("wrong"));
+  setTimeout(() => chips.forEach(c => c.classList.remove("wrong")), 600);
+}
+
+function markWrongAndFall(allChips, problemChip) {
+  problemChip.classList.add("wrong");
+  
+  setTimeout(() => {
+    problemChip.classList.remove("wrong");
+    problemChip.classList.add("falling");
+    
+    setTimeout(() => {
+      problemChip.classList.remove("falling");
+      returnChipToCategory(problemChip);
+      updateDropzoneEmpty();
+    }, 400);
+  }, 500);
+}
+
+function showFeedback(msg, type) {
+  feedback.textContent = msg;
+  feedback.className = `feedback ${type}`;
+}
+
+function clearFeedback() {
+  feedback.textContent = "";
+  feedback.className = "feedback";
+  // Clear correct/wrong states
+  dropzone.querySelectorAll(".word-chip").forEach(c => {
+    c.classList.remove("correct", "wrong");
+    c.style.boxShadow = "";
+  });
+}
+
+function clearDropzone() {
+  const chips = [...dropzone.querySelectorAll(".word-chip")];
+  chips.forEach(chip => returnChipToCategory(chip));
+  updateDropzoneEmpty();
+  clearFeedback();
+}
+
+function updateDropzoneEmpty() {
+  const chips = [...dropzone.querySelectorAll(".word-chip")];
+  dropzone.classList.toggle("empty", chips.length === 0);
+  
+  // Update first-word capitalization
+  chips.forEach(c => c.classList.remove("first-word"));
+  if (chips.length > 0) {
+    chips[0].classList.add("first-word");
+  }
+}
+
+function logSentence(sentence) {
+  const log = document.getElementById("sentenceLog");
+  const entries = document.getElementById("logEntries");
+  
+  // Capitalize first letter
+  const capitalized = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  
+  const entry = document.createElement("div");
+  entry.className = "logged-sentence";
+  entry.innerHTML = `<span class="log-icon">✓</span> ${capitalized}`;
+  entries.prepend(entry);
+  
+  log.style.display = "block";
+}
+
+// ===== INIT =====
+buildCategories();
+
+// Re-attach dragover listeners after build
+setTimeout(() => {
+  document.querySelectorAll('.category-words').forEach(el => {
+    el.addEventListener('dragover', e => e.preventDefault());
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      if (draggedChip) {
+        returnChipToCategory(draggedChip);
+        draggedChip.classList.remove("dragging");
+        draggedChip._wasDragged = true;
+        updateDropzoneEmpty();
+      }
+    });
+  });
+}, 100);
+</script>
+
+</body>
+</html>
